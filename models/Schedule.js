@@ -19,7 +19,7 @@ const scheduleSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['lesson', 'test', 'assignment', 'live_class', 'milestone', 'custom'],
+    enum: ['lesson', 'live_class', 'milestone', 'custom'],
     required: [true, 'Schedule type is required']
   },
   relatedId: {
@@ -27,7 +27,6 @@ const scheduleSchema = new mongoose.Schema({
     default: null,
     // References different models based on type:
     // lesson -> Lesson
-    // test/assignment -> Test
     // live_class -> LiveClass
   },
   startDate: {

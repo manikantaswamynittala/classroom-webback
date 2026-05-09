@@ -16,7 +16,6 @@ const analyticsSchema = new mongoose.Schema({
     enum: [
       'course_overview',
       'user_progress',
-      'test_performance',
       'engagement',
       'completion_rates',
       'time_spent',
@@ -234,7 +233,6 @@ analyticsSchema.statics.generateCourseOverview = async function(courseId, startD
   try {
     const Course = mongoose.model('Course');
     const User = mongoose.model('User');
-    const Result = mongoose.model('Result');
     const Doubt = mongoose.model('Doubt');
     const LiveClass = mongoose.model('LiveClass');
 
@@ -245,15 +243,6 @@ analyticsSchema.statics.generateCourseOverview = async function(courseId, startD
     // Calculate metrics
     const enrolledStudents = course.enrolledStudents.length;
     const completedStudents = course.completedBy.length;
-
-    // Test performance
-    const testResults = await Result.find({
-      courseId,
-      submittedAt: { $gte: startDate, $lte: endDate }
-    });
-
-    const averageScore = testResults.length > 0 ?
-      testResults.reduce((sum, result) => sum + result.percentage, 0) / testResults.length : 0;
 
     // Doubt resolution
     const doubts = await Doubt.find({
@@ -291,7 +280,6 @@ analyticsSchema.statics.generateCourseOverview = async function(courseId, startD
       data: {
         enrolledStudents,
         completedStudents,
-        testResultsCount: testResults.length,
         doubtsCount: doubts.length,
         liveClassesCount: liveClasses.length
       },
@@ -299,7 +287,6 @@ analyticsSchema.statics.generateCourseOverview = async function(courseId, startD
         totalStudents: enrolledStudents,
         activeStudents: enrolledStudents, // Simplified
         completionRate: enrolledStudents > 0 ? (completedStudents / enrolledStudents) * 100 : 0,
-        averageScore,
         totalDoubts: doubts.length,
         resolvedDoubts,
         doubtResolutionRate,
@@ -317,7 +304,6 @@ analyticsSchema.statics.generateCourseOverview = async function(courseId, startD
 analyticsSchema.statics.generateUserProgress = async function(userId, courseId, startDate, endDate) {
   try {
     const User = mongoose.model('User');
-    const Result = mongoose.model('Result');
     const Lesson = mongoose.model('Lesson');
     const Doubt = mongoose.model('Doubt');
 
@@ -327,19 +313,6 @@ analyticsSchema.statics.generateUserProgress = async function(userId, courseId, 
 
     const courseProgress = user.courseProgress.find(cp => cp.course.toString() === courseId.toString());
     if (!courseProgress) throw new Error('User not enrolled in course');
-
-    // Test results
-    const testResults = await Result.find({
-      userId,
-      courseId,
-      submittedAt: { $gte: startDate, $lte: endDate }
-    });
-
-    const averageScore = testResults.length > 0 ?
-      testResults.reduce((sum, result) => sum + result.percentage, 0) / testResults.length : 0;
-
-    // Time spent (simplified - would need more detailed tracking)
-    const totalTimeSpent = testResults.reduce((sum, result) => sum + result.timeSpent, 0);
 
     // Doubts asked
     const doubts = await Doubt.find({
@@ -367,16 +340,13 @@ analyticsSchema.statics.generateUserProgress = async function(userId, courseId, 
       data: {
         completedLessons,
         totalLessons,
-        testResultsCount: testResults.length,
         doubtsCount: doubts.length,
         currentProgress: courseProgress.progress
       },
       metrics: {
         completionRate,
-        averageScore,
-        totalTimeSpent,
         totalDoubts: doubts.length,
-        engagementScore: Math.min(100, completionRate * 0.7 + (averageScore * 0.3)) // Simplified calculation
+        engagementScore: completionRate
       }
     });
 

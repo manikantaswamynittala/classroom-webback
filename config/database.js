@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const startLiveClassCron = require('../utils/liveClassStatusCron');
 
 // Import logger (optional)
 let logger;
@@ -19,6 +20,9 @@ const connectDB = async () => {
     });
 
     logger.info(`📦 MongoDB Connected: ${conn.connection.host}`);
+
+     // ✅ START CRON HERE
+    startLiveClassCron();
 
     // Handle connection events
     mongoose.connection.on('error', (err) => {

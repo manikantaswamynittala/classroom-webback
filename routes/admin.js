@@ -7,7 +7,7 @@ const Class = require('../models/Class');
 const Course = require('../models/Course');
 const Attendance = require('../models/Attendance');
 const Fee = require('../models/Fee');
-
+const School = require('../models/School');
 // Get all students
 const getStudents = async (req, res) => {
   try {
@@ -220,7 +220,14 @@ const getAdminDashboard = async (req, res) => {
   try {
     console.log(`[ADMIN] Getting dashboard data for school: ${req.user.school}`);
 
-    const schoolId = req.user.school;
+ 
+
+       // ✅ ADD THIS
+    const user = await User.findById(req.user._id).populate('school', 'name');
+
+    const schoolId = user.school?._id;
+
+    const schoolName = user?.school?.name || 'School';
 
     // 1. Total Classes
     const totalClasses = await Class.countDocuments({ school: schoolId });
@@ -304,6 +311,7 @@ const getAdminDashboard = async (req, res) => {
     console.log(`[ADMIN] Dashboard data calculated: Classes: ${totalClasses}, Students: ${totalStudents}, Teachers: ${totalTeachers}, Attendance: ${attendancePercentage}%, Fees: ${feeCollectionPercentage}%`);
 
     res.json({
+       schoolName: user.school?.name || 'Admin Dashboard',
       totalClasses,
       totalStudents,
       totalTeachers,

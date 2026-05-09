@@ -12,35 +12,63 @@ router.use(authMiddleware);
 router.use(roleMiddleware(['admin', 'super_admin']));
 
 // GET /api/teachers - Get all teachers for the school
+// const getTeachers = async (req, res) => {
+//   try {
+//     console.log(`[TEACHERS] Getting teachers for school: ${req.user.school}`);
+
+//     const teachers = await User.find({
+//       role: 'teacher',
+//       school: req.user.school
+//     })
+//     .select('name email phone subjectsTeaching assignedClasses')
+//     .populate('assignedClasses', 'name section')
+//     .sort({ name: 1 });
+
+//     console.log(`[TEACHERS] Found ${teachers.length} teachers`);
+//     res.json(teachers);
+//   } catch (error) {
+//     console.error(`[TEACHERS] Error getting teachers: ${error.message}`);
+//     res.status(500).json({ message: error.message });
+//   }
+// };
 const getTeachers = async (req, res) => {
   try {
-    console.log(`[TEACHERS] Getting teachers for school: ${req.user.school}`);
-
     const teachers = await User.find({
       role: 'teacher',
       school: req.user.school
     })
-    .select('name email phone subjectsTeaching assignedClasses')
-    .populate('assignedClasses', 'name section')
+    .select('name email phone subjectsTeaching')
     .sort({ name: 1 });
 
-    console.log(`[TEACHERS] Found ${teachers.length} teachers`);
-    res.json(teachers);
+    const teachersWithClasses = await Promise.all(
+      teachers.map(async (teacher) => {
+        const classes = await Class.find({
+          classTeacher: teacher._id
+        }).select('name section');
+
+        return {
+          ...teacher.toObject(),
+          assignedClasses: classes
+        };
+      })
+    );
+
+    res.json(teachersWithClasses);
   } catch (error) {
-    console.error(`[TEACHERS] Error getting teachers: ${error.message}`);
     res.status(500).json({ message: error.message });
   }
 };
+
 
 // POST /api/teachers - Create new teacher
 const createTeacher = async (req, res) => {
   try {
     console.log(`[TEACHERS] Creating new teacher for school: ${req.user.school}`);
 
-    const { name, email, phone, password, subjects } = req.body;
+    const { name, email, phone, password, subjectsTeaching } = req.body;
 
     // Validate required fields
-    if (!name || !email || !phone || !password || !subjects || !Array.isArray(subjects) || subjects.length === 0) {
+    if (!name || !email || !phone || !password || !subjectsTeaching || !Array.isArray(subjectsTeaching) || subjectsTeaching.length === 0) {
       return res.status(400).json({
         message: 'Name, email, phone, password, and subjects are required'
       });
@@ -59,7 +87,7 @@ const createTeacher = async (req, res) => {
       name,
       email,
       phone,
-      subjectsTeaching: subjects,
+      subjectsTeaching: subjectsTeaching,
       assignedClasses: [],
       role: 'teacher',
       password, // Admin provides password
@@ -92,10 +120,10 @@ const updateTeacher = async (req, res) => {
   try {
     console.log(`[TEACHERS] Updating teacher: ${req.params.id}`);
 
-    const { name, email, phone, subjects } = req.body;
+    const { name, email, phone, subjectsTeaching } = req.body;
 
     // Validate required fields
-    if (!name || !email || !phone || !subjects || !Array.isArray(subjects) || subjects.length === 0) {
+    if (!name || !email || !phone || !subjectsTeaching || !Array.isArray(subjectsTeaching) || subjectsTeaching.length === 0) {
       return res.status(400).json({
         message: 'Name, email, phone, and subjects are required'
       });
@@ -103,7 +131,7 @@ const updateTeacher = async (req, res) => {
 
     const updatedTeacher = await User.findOneAndUpdate(
       { _id: req.params.id, role: 'teacher', school: req.user.school },
-      { name, email, phone, subjectsTeaching: subjects },
+      { name, email, phone, subjectsTeaching: subjectsTeaching },
       { new: true, runValidators: true }
     ).populate('assignedClasses', 'name section');
 

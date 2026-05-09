@@ -21,11 +21,9 @@ const notificationSchema = new mongoose.Schema({
     enum: [
       'course_enrollment',
       'course_completion',
-      'test_result',
       'live_class_reminder',
       'doubt_reply',
       'doubt_resolved',
-      'assignment_due',
       'announcement',
       'system',
       'custom'
@@ -50,15 +48,13 @@ const notificationSchema = new mongoose.Schema({
     default: null,
     // Can reference different models based on type
     // course_enrollment -> Course
-    // test_result -> Result
     // live_class_reminder -> LiveClass
     // doubt_reply/doubt_resolved -> Doubt
-    // assignment_due -> Test (assignment type)
     // announcement -> Course
   },
   relatedModel: {
     type: String,
-    enum: ['Course', 'Result', 'LiveClass', 'Doubt', 'Test', 'User'],
+    enum: ['Course', 'LiveClass', 'Doubt', 'User'],
     default: null
   },
   actionUrl: {
@@ -116,12 +112,10 @@ notificationSchema.pre('save', function(next) {
     // Set default expiration based on type
     const expirationDays = {
       'live_class_reminder': 1, // 1 day
-      'test_result': 30, // 30 days
       'doubt_reply': 7, // 7 days
       'announcement': 7, // 7 days
       'course_enrollment': 365, // 1 year
       'course_completion': 365, // 1 year
-      'assignment_due': 7, // 7 days
       'system': 30, // 30 days
       'custom': 30 // 30 days
     };
@@ -262,20 +256,6 @@ notificationSchema.statics.createEnrollmentNotification = function(userId, cours
     relatedModel: 'Course',
     actionUrl: `/courses/${courseId}`,
     priority: 'medium'
-  });
-};
-
-// Static method to create test result notification
-notificationSchema.statics.createTestResultNotification = function(userId, resultId, testTitle, score, totalMarks) {
-  return this.createNotification({
-    userId,
-    title: 'Test Result Available',
-    message: `Your result for "${testTitle}" is now available. Score: ${score}/${totalMarks}`,
-    type: 'test_result',
-    relatedId: resultId,
-    relatedModel: 'Result',
-    actionUrl: `/results/${resultId}`,
-    priority: 'high'
   });
 };
 

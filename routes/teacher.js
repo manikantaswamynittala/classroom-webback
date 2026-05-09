@@ -86,6 +86,36 @@ router.get('/students', async (req, res) => {
   }
 });
 
+// GET /api/teacher/classes - Get classes assigned to teacher
+router.get('/classes', async (req, res) => {
+  try {
+    const classTeacherClasses = await Class.find({
+      classTeacher: req.user._id,
+      school: req.user.school
+    }).select('_id');
+
+    const subjectAssignments = await SubjectAssignment.find({
+      teacherId: req.user._id,
+      schoolId: req.user.school
+    }).select('classId');
+
+    const classIds = [
+      ...classTeacherClasses.map((cls) => cls._id.toString()),
+      ...subjectAssignments.map((assignment) => assignment.classId.toString())
+    ];
+
+    const uniqueClassIds = [...new Set(classIds)];
+    const classes = await Class.find({ _id: { $in: uniqueClassIds } })
+      .populate('classTeacher', 'name email')
+      .sort({ name: 1, section: 1 });
+
+    res.json(classes);
+  } catch (error) {
+    console.error('Error fetching teacher classes:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // POST /api/teacher/chapters - Create chapter
 router.post('/chapters', async (req, res) => {
   try {

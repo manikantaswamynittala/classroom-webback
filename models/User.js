@@ -237,7 +237,7 @@ const userSchema = new mongoose.Schema({
   recentActivities: [{
     type: {
       type: String,
-      enum: ['course_enrolled', 'lesson_completed', 'test_attempted', 'doubt_asked', 'live_class_joined'],
+      enum: ['course_enrolled', 'lesson_completed', 'doubt_asked', 'live_class_joined'],
       required: true
     },
     description: {

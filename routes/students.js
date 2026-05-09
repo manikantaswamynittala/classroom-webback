@@ -236,8 +236,18 @@ const assignClass = async (req, res) => {
 
     const { classId } = req.body;
 
+    // ✅ HANDLE UNASSIGN
     if (!classId) {
-      return res.status(400).json({ message: 'Class ID is required' });
+      const updatedStudent = await User.findOneAndUpdate(
+        { _id: req.params.id, role: 'student', school: req.user.school },
+        { class: null },
+        { new: true }
+      );
+
+      return res.json({
+        message: 'Class unassigned successfully',
+        student: updatedStudent
+      });
     }
 
     // Verify class exists and belongs to the school
@@ -273,7 +283,7 @@ const assignClass = async (req, res) => {
       student: updatedStudent
     });
   } catch (error) {
-    console.error(`[STUDENTS] Error assigning class: ${error.message}`);
+    console.error("FULL ERROR:", error);
     res.status(500).json({ message: error.message });
   }
 };

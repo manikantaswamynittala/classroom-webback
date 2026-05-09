@@ -8,6 +8,10 @@ const schoolSchema = new mongoose.Schema({
     unique: true,
     maxlength: [100, 'School name cannot exceed 100 characters']
   },
+  logo: {
+    type: String,
+    default: ''
+  },
   code: {
     type: String,
     required: [true, 'Please add a school code'],
